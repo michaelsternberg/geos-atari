@@ -84,9 +84,9 @@ SioRun:		PHP
 		JSR SioHighSpeed
 @retry:		JSR SioTransfer
 		beqx @done
-		CPX #DEV_NOT_FOUND		; no answer: the device may be at the other speed
+		CPX #DEV_NOT_FOUND		; no answer: a device not there, one without high speed, or the bus out of step
 		BNE :+
-		JSR SioToggle
+		JSR SioNoAnswer
 		JMP @again
 :		BIT sioAnyErr			; otherwise only disk blocks are sent again
 		BPL @done
@@ -148,35 +148,32 @@ SioMendPointer:	LDA curEnable			; player 0's
 @rts:		RTS
 
 ;---------------------------------------
-; ask the drive for its high speed ('?'), set sioHsDiv and sioDiv to it, or to 19200 without one
-; the command being run (sioState) and r4 are kept
-SioHighSpeed:	LDY #SIO_STATE_LEN-1
+; '?' to the drive (D<SIO_UNIT>:, which GEOS booted from) at sioDiv, A times while it doesn't answer; the answer
+; (the drive's high speed divisor) in sioReply. Returns the error in X: 0 answered, DEV_NOT_FOUND no answer, others
+; (a NAK) answered without high speed. The command being run (sioState) and r4 are kept
+SioQuery:	PHA
+		LDY #SIO_STATE_LEN-1
 :		LDA sioState,y
 		STA sioSave,y
 		DEY
 		BPL :-
+		PLA				; (before r4 goes on the stack)
+		STA sioRetry
 		PushW r4
 		LoadW r4, sioReply
-		SioDiskDevice
+		LoadB sioDevice, SIO_DEVICE
 		LoadB sioCommand, SIO_CMD_HSINDEX
 		LoadB sioVerify, 0
 		LoadB sioDir, SIO_DIR_READ
 		LoadB sioLen, 1
 		LoadB sioPages, 0
 		LoadB sioCmplRep, 1
-		LoadB sioRetry, SIO_RETRIES
 @retry:		JSR SioTransfer
-		beqx @got
-		CPX #DEV_NOT_FOUND		; FujiNet still at high speed takes two frames to come back
-		BNE @none			; NAK: no high speed
+		CPX #DEV_NOT_FOUND
+		BNE @end
 		DEC sioRetry
 		BNE @retry
-@none:		LDA #POKEY_SIO_19200
-		BNE :+
-@got:		LDA sioReply
-:		STA sioHsDiv
-		STA sioDiv
-		PopW r4
+@end:		PopW r4
 		LDY #SIO_STATE_LEN-1
 :		LDA sioSave,y
 		STA sioState,y
@@ -185,12 +182,50 @@ SioHighSpeed:	LDY #SIO_STATE_LEN-1
 		RTS
 
 ;---------------------------------------
-; switch sioDiv between 19200 and high speed, preserves X
-SioToggle:	LDA #POKEY_SIO_19200
-		CMP sioDiv
-		BNE :+
+; ask the drive for its high speed ('?') at sioDiv (always 19200: FujiNet answers and switches to high speed), set sioHsDiv and sioDiv to it; a NAK: no high speed, 19200
+; for good. Without an answer (or with a bad one) sioDiv is 19200 (FujiNet goes there after two frames it can't read), and a high speed
+; found before is kept: the next transfer asks again. The command being run (sioState) and r4 are kept
+SioHighSpeed:	LDA #SIO_RETRIES		; FujiNet still at high speed takes two frames to come back
+		JSR SioQuery
+		beqx @got
+		CPX #INV_TRACK
+		BEQ @none			; NAK: no high speed
+		LDA sioHsDiv			; no answer, or a bad data frame: keep the high speed found before
+		CMP #$ff
+		BNE @slow
+@none:		LoadB sioHsDiv, POKEY_SIO_19200
+@slow:		LoadB sioDiv, POKEY_SIO_19200
+		RTS
+@got:		LDA sioReply
+		STA sioHsDiv
+		STA sioDiv
+		RTS
+
+;---------------------------------------
+; a command frame got no answer: the speed for the next try. FujiNet counts every command frame it can't read (one
+; sent at 19200 while it's at high speed) and switches speed at the second, and on real hardware the count never
+; goes back to 0 on a good frame. So the speed isn't switched on a guess, as it was, when the bus is in step and the
+; device isn't there (an empty D2:): FujiNet would go to the other speed and the next command fail.
+;   at high speed: '?' once to the drive at high speed; answered, the bus is in step: the device may be one
+;     without high speed (a printer, a stock drive), 19200 next (answering '?' switched FujiNet to 19200). No answer: the bus is out of step, '?' at 19200
+;   at 19200: back to high speed through '?' at 19200: FujiNet answers it only at 19200, and switches to high speed
+; with no high speed, nothing changes. X is kept
+SioNoAnswer:	TXA
+		PHA
 		LDA sioHsDiv
-:		STA sioDiv
+		CMP #POKEY_SIO_19200
+		BEQ @end
+		LDA sioDiv
+		CMP #POKEY_SIO_19200
+		BEQ @sync			; tried at 19200
+		LDA #1
+		JSR SioQuery
+		LoadB sioDiv, POKEY_SIO_19200
+		CPX #DEV_NOT_FOUND
+		BNE @end			; the drive answered: 19200 next
+@sync:		JSR SioHighSpeed
+@end:		PLA
+		TAX
 		RTS
 
 ;---------------------------------------

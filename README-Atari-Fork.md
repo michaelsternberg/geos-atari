@@ -76,9 +76,19 @@ detected (writing to it fails with a general error).
 The first transfer asks the drive for its high speed (command `?` at 19200 baud,
 which FujiNet and the Happy and US Doubler drives answer) and then uses the
 POKEY divisor it gives; a drive that doesn't answer stays at 19200. FujiNet
-switches the whole bus to its high speed after answering `?`, and back after two
-command frames it can't read: so a command frame without an answer is sent again
-at the other speed, and back at 19200 the driver asks `?` again. With FujiNet-PC
+switches the whole bus to the other speed after answering `?` (19200 to high
+speed, high speed to 19200), and at every second command frame it can't read; on real hardware a good frame
+doesn't clear that count (FujiNet-PC's does). So a command frame without an
+answer isn't simply sent again at the other speed, as it was: that's a frame
+FujiNet can't read, and an empty D2: (the drive B check at start-up) left FujiNet
+at 19200 and the driver at high speed, and the next command failed (FujiNet's
+clock: GEOS kept its default date). Instead the driver asks the disk `?` at high
+speed: answered, the bus is in step and the device isn't there or has no high
+speed (a printer, a stock drive); FujiNet has gone to 19200, and so does the
+next try; not answered, the
+bus is out of step, and `?` at 19200 brings FujiNet back (two frames it can't
+read at most). From 19200 the way back is always `?` at 19200, which FujiNet
+answers only at 19200 and which takes it to high speed. With FujiNet-PC
 at HSIO index 3 in atari800, a 15K application loads in 4.3 s instead of 13.4 s.
 
 The keyboard interrupt is off during a transfer, but POKEY goes on scanning the

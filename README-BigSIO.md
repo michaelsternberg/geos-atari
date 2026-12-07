@@ -112,8 +112,9 @@ Atari, a cold start: it boots D1: again (this disk, or FujiNet's CONFIG when
 FujiNet boots that). BASIC would have nothing to go back to.
 
 The disk's high speed (asked with '?') is used for the other devices too, since
-FujiNet switches the whole bus; a command frame without an answer is sent again
-at the other speed. A reply shorter than asked for is taken when its last byte
+FujiNet switches the whole bus; after a command frame without an answer the driver
+asks the disk `?` to tell a device that isn't there (or has no high speed) from a
+bus out of step (README-Atari-Fork.md, "High speed SIO"). A reply shorter than asked for is taken when its last byte
 is the checksum of the ones before it (FujiNet's replies differ in size between
 firmware versions).
 

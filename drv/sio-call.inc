@@ -18,7 +18,8 @@
 ;		+10,+11	aux1, aux2
 ;	returns status in A, GEOS error code in X (0 OK), Y destroyed
 ;	r4 is kept, interrupts are off and the mouse stops during the transfer
-;	the disk drive's high speed is used for all devices: FujiNet switches the whole bus
+;	the disk drive's high speed is used for all devices: FujiNet switches the whole bus (no answer:
+;	drv/sio-core.inc SioNoAnswer tells a device that isn't there from a bus out of step)
 ;	$9056	JMP SioBack	(version 2) A/X - address of a 7-byte block: from, to, count, direction (0: from
 ;			GEOS's background screen, $6000-$7FFF, which on the Atari is in the 130XE's bank 0, to main
 ;			memory, anywhere; 1: from main memory to the background screen); copies count bytes. The background screen is 40 bytes a line from $6038, as the screen

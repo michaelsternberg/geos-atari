@@ -59,7 +59,11 @@ it ends.
 
 - **High speed.** The disk's high speed is used for every device: FujiNet
   switches the whole bus when it's asked for its speed. A command frame without
-  an answer is sent again at the other speed.
+  an answer is followed by `?` to the disk at high speed: when that's answered
+  the bus is in step (the device isn't there, or has no high speed), FujiNet
+  has switched to 19200 and the next try is at 19200; when it isn't, `?` at 19200 brings FujiNet back. The
+  speed is never switched on a guess: FujiNet counts the frames it can't read
+  and changes speed at every second one.
 - **Short replies.** A data frame shorter than asked for is taken when its last
   byte is the checksum of the ones before it: FujiNet's replies differ in size
   between firmware versions. +8,+9 say how many came. In a frame over 256

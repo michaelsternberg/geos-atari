@@ -3,9 +3,12 @@
 ; High speed: the first transfer asks the drive for its high speed ('?', as FujiNet and the Happy and
 ; US Doubler drives answer) at 19200 and then uses the POKEY divisor it gives; 40 ($28) is 19200 itself,
 ; and a drive that doesn't know '?' stays at 19200. FujiNet switches its speed for the whole bus after
-; answering '?', and back after two command frames it can't read (another program's SIO at 19200, say).
-; So a command frame without an answer is sent again at the other speed, and once back at 19200 the
-; next transfer asks '?' again.
+; answering '?', and to the other speed at every second command frame it can't read (another program's SIO
+; at 19200, say; on real hardware the count isn't cleared by a good frame). A command frame without an
+; answer isn't sent again at the other speed on a guess (that's a frame FujiNet can't read, and the next
+; command would fail): '?' to the drive at high speed says whether the bus is in step (the device isn't
+; there, or has no high speed: 19200 next) or not ('?' at 19200 then); from 19200 the way back to high
+; speed is '?' (SioNoAnswer, drv/sio-core.inc).
 
 ; SIO device of GEOS device 8 (1=D1:)
 .ifndef SIO_UNIT
