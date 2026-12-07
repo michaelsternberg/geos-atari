@@ -260,7 +260,10 @@ _ResetHandle:
 ;---------------------------------------
 ; FujiNet's clock (SIO device $45, command $93, APETIME: day, month, year (2 digits), hour, minute, second, in the
 ; time zone set on FujiNet's web page) to GEOS's date and time, through the SIO disk drivers' SIO entry
-; (drv/sio-call.inc); left as it is without one, without an answer, or when the answer isn't a date
+; (drv/sio-call.inc); left as it is without one, without an answer, or when the answer isn't a date. Asked twice
+; when the first call fails: the drive B check before it (SIO_DRIVE_B) gets no answer from an empty D2:, and the
+; driver, switching speed at each try, ends at high speed as FujiNet (which switches after two bad frames) goes to
+; 19200; every try of the next call then fails. The call ends with both at the same speed again
 SIO_CALL_SIG	= $904e
 SIO_CALL	= $9053
 SIO_DRIVE_B	= $9059			; the big SIO driver's: drive B there or not (drv/siodrv-big-atari.s)
@@ -281,11 +284,23 @@ HasSioCall:
 FujiNetTime:
 	jsr HasSioCall
 	bne @no
+	lda #2
+	sta @tries
+@call:	lda #$40			; SioCall writes its status and the length received into the block: anew
+	sta @dcb+3
+	lda #6
+	sta @dcb+8
+	lda #0
+	sta @dcb+9
 	lda #<@dcb
 	ldx #>@dcb
 	jsr SIO_CALL
 	cmp #1
-	bne @no
+	beq @got
+	dec @tries
+	bne @call
+	rts
+@got:
 	ldx #5				; each value below its limit
 :	lda @time,x
 	cmp @limit,x
@@ -311,6 +326,7 @@ FujiNetTime:
 	.word 6
 	.byte 0, 0			; aux1 0: FujiNet's time zone
 @time:	.res 6
+@tries:	.res 1
 @limit:	.byte 32, 13, 100, 24, 60, 60
 @order:	.byte 2, 1, 0, 3, 4, 5
 
