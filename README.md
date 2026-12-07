@@ -23,8 +23,7 @@ The details, the build commands and what has been tested are in
 **How it was made:** Changes were coordinated and tested by Michael Sternberg. Coding was performed by Claude Opus 5.5 (Anthropic), in Claude Code. Problems with this fork belong in this repository's issues, not in the original's.
 
 This is a hobby project, maintained when I have time. Issues are welcome, hardware reports most of
-all, but there's no promise of a reply or a fix. Some requests can't be done well: a smaller mouse
-pointer, for one, would mean reworking GEOS's original pointer bitmap and losing its look.
+all, but there's no promise of a reply or a fix.
 
 ---
 
