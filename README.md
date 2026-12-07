@@ -1,3 +1,37 @@
+# GEOS for Atari (Michael Sternberg's fork)
+
+This is a fork of [Maciej Witkowiak's geos-atari](https://github.com/ytmytm/geos-atari),
+the Atari port of GEOS built on the reverse-engineered GEOS source by Maciej
+Witkowiak and Michael Steil. I wish to treat the original repository as a record of their
+work. This fork is a stand-alone extension to it. Others may have better ideas about enhancing GEOS for the Atari and should use the original repo as the starting point.
+
+What the fork adds:
+
+- an SIO disk driver, so GEOS runs from a floppy drive, SIO2PC, SIO2SD or
+  FujiNet instead of only the RAM disk, using the drive's high speed where it
+  has one
+- a big bootable disk image (~8MB) and a second one as drive B
+- an SIO entry that GEOS programs can use for any SIO device (the FujiNet
+  programs in [geos-fujinet](https://github.com/michaelsternberg/geos-fujinet)
+  use it)
+- kernal fixes: the keyboard, the fire button, text and lines on screen and on
+  paper, DESK TOP on drive A, ToBASIC, and the clock from FujiNet
+
+The details, the build commands and what has been tested are in
+[README-Atari-Fork.md](README-Atari-Fork.md).
+
+**How it was made:** Changes were coordinated and tested by Michael Sternberg. Coding was performed by Claude Opus 5.5 (Anthropic), in Claude Code. Problems with this fork belong in this repository's issues, not in the original's.
+
+This is a hobby project, maintained when I have time. Issues are welcome, hardware reports most of
+all, but there's no promise of a reply or a fix. Some requests can't be done well: a smaller mouse
+pointer, for one, would mean reworking GEOS's original pointer bitmap and losing its look.
+
+---
+
+*The original README follows, unchanged.*
+
+---
+
 
 # Go to [README-Atari](README-Atari.md) first!
 
